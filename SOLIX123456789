@@ -1,0 +1,127 @@
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UIS = game:GetService("UserInputService")
+
+-- Must have a RemoteEvent called BlockRemote in ReplicatedStorage
+local BlockRemote = ReplicatedStorage:WaitForChild("BlockRemote")
+
+-- ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "SOLIXInstantBlockGUI"
+screenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+-- Main Frame
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 250, 0, 300)
+frame.Position = UDim2.new(0.5, -125, 0.5, -150)
+frame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+frame.Parent = screenGui
+
+local frameCorner = Instance.new("UICorner")
+frameCorner.CornerRadius = UDim.new(0, 12)
+frameCorner.Parent = frame
+
+-- Dragging
+local dragging, dragStart, startPos
+frame.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		dragStart = input.Position
+		startPos = frame.Position
+		input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+			end
+		end)
+	end
+end)
+
+UIS.InputChanged:Connect(function(input)
+	if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		local delta = input.Position - dragStart
+		frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X,
+			startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+	end
+end)
+
+-- Title
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 35)
+title.Position = UDim2.new(0, 0, 0, 0)
+title.BackgroundColor3 = Color3.fromRGB(150, 50, 255)
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.Text = "SOLIX BLOCK"
+title.Font = Enum.Font.GothamBold
+title.TextSize = 18
+title.Parent = frame
+
+local titleCorner = Instance.new("UICorner")
+titleCorner.CornerRadius = UDim.new(0, 12)
+titleCorner.Parent = title
+
+-- Update player list function
+local function updatePlayerList()
+	-- Clear old
+	for _, child in pairs(frame:GetChildren()) do
+		if child.Name == "NameLabel" or child.Name == "BlockButton" then
+			child:Destroy()
+		end
+	end
+
+	local y = 40
+	local maxPlayers = 7
+	local count = 0
+
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= LocalPlayer then
+			count = count + 1
+			if count > maxPlayers then break end
+
+			-- Player name
+			local nameLabel = Instance.new("TextLabel")
+			nameLabel.Name = "NameLabel"
+			nameLabel.Size = UDim2.new(0, 140, 0, 30)
+			nameLabel.Position = UDim2.new(0, 10, 0, y)
+			nameLabel.BackgroundColor3 = Color3.fromRGB(60, 180, 220)
+			nameLabel.TextColor3 = Color3.fromRGB(0, 0, 0)
+			nameLabel.Text = plr.Name
+			nameLabel.Font = Enum.Font.GothamBold
+			nameLabel.TextSize = 16
+			nameLabel.Parent = frame
+
+			local nameCorner = Instance.new("UICorner")
+			nameCorner.CornerRadius = UDim.new(0, 8)
+			nameCorner.Parent = nameLabel
+
+			-- Instant Block button
+			local blockButton = Instance.new("TextButton")
+			blockButton.Name = "BlockButton"
+			blockButton.Size = UDim2.new(0, 80, 0, 30)
+			blockButton.Position = UDim2.new(0, 160, 0, y)
+			blockButton.BackgroundColor3 = Color3.fromRGB(220, 50, 50)
+			blockButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+			blockButton.Text = "BLOCK"
+			blockButton.Font = Enum.Font.GothamBold
+			blockButton.TextSize = 16
+			blockButton.Parent = frame
+
+			local blockCorner = Instance.new("UICorner")
+			blockCorner.CornerRadius = UDim.new(0, 8)
+			blockCorner.Parent = blockButton
+
+			-- Instant block action
+			blockButton.MouseButton1Click:Connect(function()
+				BlockRemote:FireServer(plr) -- actually blocks via server
+				blockButton.Text = "BLOCKED"
+				blockButton.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
+			end)
+
+			y += 35
+		end
+	end
+end
+
+Players.PlayerAdded:Connect(updatePlayerList)
+Players.PlayerRemoving:Connect(updatePlayerList)
+updatePlayerList()
